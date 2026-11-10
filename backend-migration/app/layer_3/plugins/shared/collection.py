@@ -3,12 +3,13 @@ Platform-agnostic extraction plugins for Git-hosted repositories.
 
 Each class extracts one schema.org/codemeta/maSMP property. These classes are abstract on their own (no client) -- each platform's collection.py mixes one of these with its concrete *BaseExtractor (e.g. GitHubBaseExtractor) to produce a runnable plugin.
 
-Where a property has multiple sources (API, CITATION.cff, BibTeX, README, OpenAlex), each is collected independently with its own confidence score;
-conflict resolution across sources happens later in merge_* steps.
+Where a property has multiple Source (API, CITATION.cff, BibTeX, README, OpenAlex), each is collected independently with its own confidence score;
+conflict resolution across Source happens later in merge_* steps.
 """
 
 import re
 import datetime
+from app.layer_3.plugins.shared.sources import Source
 from app.layer_3.plugins.shared.types.person import Person
 from app.layer_3.plugins.shared.types.online_account import OnlineAccount
 from app.layer_3.plugins.shared.git_platform_base_extractor import GitPlatformBaseExtractor
@@ -21,121 +22,166 @@ from app.layer_3.plugins.shared.external_services.open_alex_client import OpenAl
 from app.layer_3.plugins.shared.utils import parse_contributor_names
 
 
-class GitPlatformNameExtractor(GitPlatformBaseExtractor):
-    """schema:name"""
+class GitPlatformNameApiExtractor(GitPlatformBaseExtractor):
+    """schema:name from the platform API"""
 
     extracts = {'https://schema.org/name'}
+    source = Source.platform_api
 
     def extract(self, context, state):
-        
-        # getting the name from the API
         client = self.get_client(context, state)
         name = client.get_name()
         if name:
-            state.metadata_collector.collect("Platform API", "https://schema.org/name", name, 0.95)
-        
-        # getting the name from the CFF
-        cffs = client.get_parsed_citations()
-        for cff in cffs:
-            if 'title' in cff:
-                state.metadata_collector.collect("CFF File", "https://schema.org/name", cff['title'], 0.90)
+            state.metadata_collector.collect(self.source, "https://schema.org/name", name, 0.95)
+        return state
 
-        entries = client.get_parsed_bibtex()
-        for entry in entries:
+
+class GitPlatformNameCffExtractor(GitPlatformBaseExtractor):
+    """schema:name from CFF files"""
+
+    extracts = {'https://schema.org/name'}
+    source = Source.cff_file
+
+    def extract(self, context, state):
+        client = self.get_client(context, state)
+        for cff in client.get_parsed_citations():
+            if 'title' in cff:
+                state.metadata_collector.collect(self.source, "https://schema.org/name", cff['title'], 0.90)
+        return state
+
+
+class GitPlatformNameBibtexExtractor(GitPlatformBaseExtractor):
+    """schema:name from BibTeX entries"""
+
+    extracts = {'https://schema.org/name'}
+    source = Source.bibtex
+
+    def extract(self, context, state):
+        client = self.get_client(context, state)
+        for entry in client.get_parsed_bibtex():
             fields = entry.get('fields', {})
             if 'title' in fields:
-                state.metadata_collector.collect("BibTeX", "https://schema.org/name", fields['title'], 0.85)
+                state.metadata_collector.collect(self.source, "https://schema.org/name", fields['title'], 0.85)
         return state
 
-class GitPlatformDescriptionExtractor(GitPlatformBaseExtractor):
-    """schema:description"""
+class GitPlatformDescriptionApiExtractor(GitPlatformBaseExtractor):
+    """schema:description from the platform API"""
 
     extracts = {'https://schema.org/description'}
+    source = Source.platform_api
 
     def extract(self, context, state):
-        # getting the description from the GitLab API
         result = self.get_client(context, state).get_repository()
         if result.get("description"):
-            state.metadata_collector.collect("Platform API", "https://schema.org/description", result['description'], 0.95)
-
-        # getting the description from the CFF
-        client = self.get_client(context, state)
-        cffs = client.get_parsed_citations()
-        for cff in cffs:
-            # non standard but seen 'in the wild'
-            if 'abstract' in cff:
-                state.metadata_collector.collect("CFF File", "https://schema.org/description", cff['abstract'], 0.90)
-            # non standard but seen 'in the wild'
-            if 'description' in cff:
-                state.metadata_collector.collect("CFF File", "https://schema.org/description", cff['description'], 0.90)
+            state.metadata_collector.collect(
+                self.source,
+                "https://schema.org/description",
+                result['description'],
+                0.95,
+            )
         return state
 
-class GitPlatformUrlExtractor(GitPlatformBaseExtractor):
-    """schema:url"""
 
-    extracts = {'https://schema.org/url'}
+class GitPlatformDescriptionCffExtractor(GitPlatformBaseExtractor):
+    """schema:description from CFF files"""
+
+    extracts = {'https://schema.org/description'}
+    source = Source.cff_file
 
     def extract(self, context, state):
-        # getting the URL from the Platform API
+        client = self.get_client(context, state)
+        for cff in client.get_parsed_citations():
+            # non standard but seen 'in the wild'
+            if 'abstract' in cff:
+                state.metadata_collector.collect(
+                    self.source,
+                    "https://schema.org/description",
+                    cff['abstract'],
+                    0.90,
+                )
+            # non standard but seen 'in the wild'
+            if 'description' in cff:
+                state.metadata_collector.collect(
+                    self.source,
+                    "https://schema.org/description",
+                    cff['description'],
+                    0.90,
+                )
+        return state
+
+class GitPlatformUrlApiExtractor(GitPlatformBaseExtractor):
+    """schema:url from the platform API"""
+
+    extracts = {'https://schema.org/url'}
+    source = Source.platform_api
+
+    def extract(self, context, state):
         result = self.get_client(context, state).get_html_url()
         if result:
-            state.metadata_collector.collect("Platform API", "https://schema.org/url", result, 0.95)
+            state.metadata_collector.collect(
+                self.source,
+                "https://schema.org/url",
+                result,
+                0.95,
+            )
+        return state
 
-        # getting the URL from CITATION.cff
+
+class GitPlatformUrlCffExtractor(GitPlatformBaseExtractor):
+    """schema:url from CFF files"""
+
+    extracts = {'https://schema.org/url'}
+    source = Source.cff_file
+
+    def extract(self, context, state):
         client = self.get_client(context, state)
-        cffs = client.get_parsed_citations()
-        for cff in cffs:
+        for cff in client.get_parsed_citations():
             if 'url' in cff:
-                state.metadata_collector.collect("CFF File", 'https://schema.org/url', cff['url'], 0.90)
+                state.metadata_collector.collect(
+                    self.source,
+                    "https://schema.org/url",
+                    cff['url'],
+                    0.90,
+                )
         return state
 
 class GitPlatformCodeRepositoryExtractor(GitPlatformBaseExtractor):
     """schema:codeRepository"""
 
     extracts = {'https://schema.org/codeRepository', 'https://codemeta.github.io/terms/codeRepository'}
+    source = Source.platform_api
 
     def extract(self, context, state):
         clone_url = self.get_client(context, state).get_clone_url()
         if clone_url:
-            state.metadata_collector.collect("Platform API", "https://schema.org/codeRepository", clone_url, 0.95)
-            state.metadata_collector.collect("Platform API", 'https://codemeta.github.io/terms/codeRepository', clone_url, 0.95)
+            state.metadata_collector.collect(self.source, "https://schema.org/codeRepository", clone_url, 0.95)
+            state.metadata_collector.collect(self.source, 'https://codemeta.github.io/terms/codeRepository', clone_url, 0.95)
         return state
 
 class GitPlatformProgrammingLanguageExtractor(GitPlatformBaseExtractor):
     """schema:programmingLanguage"""
 
     extracts = {'https://schema.org/programmingLanguage'}
+    source = Source.platform_api
 
     def extract(self, context, state):
         result = self.get_client(context, state).get_languages()
         if result and len(result) > 0:
             languages = list(result.keys())
-            state.metadata_collector.collect("Platform API", "https://schema.org/programmingLanguage", languages, 0.95)
+            state.metadata_collector.collect(self.source, "https://schema.org/programmingLanguage", languages, 0.95)
         return state
 
-class GitPlatformAuthorExtractor(GitPlatformBaseExtractor):
-    """schema:author"""
+class GitPlatformAuthorCffExtractor(GitPlatformBaseExtractor):
+    """schema:author from CFF files"""
 
-    extracts = {'https://schema.org/author'}
+    extracts = {"https://schema.org/author"}
+    source = Source.cff_file
 
-    CFF_CONFIDENCE = 0.90
-    OPENALEX_CONFIDENCE = 0.95
-    BIBTEX_CONFIDENCE = 0.85
+    CONFIDENCE = 0.90
 
     def extract(self, context, state):
         client = self.get_client(context, state)
 
-        self._extract_cff(client, state)
-        self._extract_openalex(context, client, state)
-        self._extract_bibtex(client, state)
-
-        return state
-
-    def _collect(self, state, source, persons, confidence):
-        if persons:
-            state.metadata_collector.collect(source, "https://schema.org/author", persons, confidence)
-
-    def _extract_cff(self, client, state):
         for cff in client.get_parsed_citations():
             authors = []
             for cff_author in cff.get("authors", []):
@@ -148,20 +194,52 @@ class GitPlatformAuthorExtractor(GitPlatformBaseExtractor):
                 )
                 if any([person.name, person.givenName, person.familyName]):
                     authors.append(person.to_jsonld_dict())
-            self._collect(state, "CFF File", authors, self.CFF_CONFIDENCE)
+            if authors:
+                state.metadata_collector.collect(
+                    self.source, "https://schema.org/author", authors, self.CONFIDENCE
+                )
+        return state
 
     @staticmethod
     def _normalize_orcid(orcid: str) -> str:
         return orcid if orcid.startswith("http") else f"https://orcid.org/{orcid}"
 
-    def _extract_openalex(self, context, client, state):
-        dois = client.get_dois_from_parsed_citations().union(client.get_dois_from_readmes())
+
+class GitPlatformAuthorOpenAlexExtractor(GitPlatformBaseExtractor):
+    """schema:author from OpenAlex, resolved via DOIs found in CFF files and READMEs"""
+
+    extracts = {"https://schema.org/author"}
+    source = Source.open_alex
+
+    CONFIDENCE = 0.95
+
+    def extract(self, context, state):
+        client = self.get_client(context, state)
+
+        dois = client.get_dois_from_parsed_citations().union(
+            client.get_dois_from_readmes()
+        )
         for doi in dois:
             authors = OpenAlexClient.get_or_create(context, state).get_authors(doi)
             authors = [author.to_jsonld_dict() for author in authors]
-            self._collect(state, "OpenAlex", authors, self.OPENALEX_CONFIDENCE)
+            if authors:
+                state.metadata_collector.collect(
+                    self.source, "https://schema.org/author", authors, self.CONFIDENCE
+                )
+        return state
 
-    def _extract_bibtex(self, client, state):
+
+class GitPlatformAuthorBibtexExtractor(GitPlatformBaseExtractor):
+    """schema:author from BibTeX entries"""
+
+    extracts = {"https://schema.org/author"}
+    source = Source.bibtex
+
+    CONFIDENCE = 0.85
+
+    def extract(self, context, state):
+        client = self.get_client(context, state)
+
         for bibtex in client.get_parsed_bibtex():
             author_field = bibtex.get('fields', {}).get('author')
             if not author_field:
@@ -182,15 +260,19 @@ class GitPlatformAuthorExtractor(GitPlatformBaseExtractor):
                 if any([person.name, person.givenName, person.familyName]):
                     persons.append(person.to_jsonld_dict())
 
-            self._collect(state, "BibTex", persons, self.BIBTEX_CONFIDENCE)
+            if persons:
+                state.metadata_collector.collect(
+                    self.source, "https://schema.org/author", persons, self.CONFIDENCE
+                )
+        return state
 
-class GitPlatformLicenseExtractor(GitPlatformBaseExtractor):
-    """schema:license"""
+class GitPlatformLicenseFileExtractor(GitPlatformBaseExtractor):
+    """schema:license from license files"""
 
     extracts = {'https://schema.org/license'}
-    
+    source = Source.license_file
+
     def extract(self, context, state):
-        # From License File
         client = self.get_client(context, state)
         license_candidates = client.get_license_candidate_files()
         for license_candidate in license_candidates:
@@ -214,13 +296,23 @@ class GitPlatformLicenseExtractor(GitPlatformBaseExtractor):
                         'url': f'https://spdx.org/licenses/{spdx_id}.html',
                     }
                     state.metadata_collector.collect(
-                        "License File",
+                        self.source,
                         'https://schema.org/license',
                         license_object,
                         conf,
                     )
 
-        # From CFF File
+        return state
+
+
+class GitPlatformLicenseCffExtractor(GitPlatformBaseExtractor):
+    """schema:license from CFF files"""
+
+    extracts = {'https://schema.org/license'}
+    source = Source.cff_file
+
+    def extract(self, context, state):
+        client = self.get_client(context, state)
         citations = client.get_parsed_citations()
         for citation in citations:
             if 'license' in citation:
@@ -249,7 +341,7 @@ class GitPlatformLicenseExtractor(GitPlatformBaseExtractor):
                         }
 
                     state.metadata_collector.collect(
-                        "CFF File", 'https://schema.org/license', license_object, conf
+                        self.source, 'https://schema.org/license', license_object, conf
                     )
 
             if 'license-url' in citation:
@@ -264,7 +356,7 @@ class GitPlatformLicenseExtractor(GitPlatformBaseExtractor):
                     # it with high confidence, similar to other direct metadata fields.
                     conf = 0.9
                     state.metadata_collector.collect(
-                        "CITATION.cff",
+                        self.source,
                         'https://schema.org/license',
                         license_object,
                         conf,
@@ -272,23 +364,46 @@ class GitPlatformLicenseExtractor(GitPlatformBaseExtractor):
 
         return state
 
-class GitPlatformIdentifierExtractor(GitPlatformBaseExtractor):
-    """schema:identifier"""
+class GitPlatformIdentifierCffExtractor(GitPlatformBaseExtractor):
+    """schema:identifier from CFF files"""
 
     extracts = {'https://schema.org/identifier'}
+    source = Source.cff_file
 
     def extract(self, context, state):
         client = self.get_client(context, state)
-        
-        # from CFF
+
         identifiers = list(client.get_dois_from_parsed_citations())
         if len(identifiers) > 0:
-            state.metadata_collector.collect("CFF File", "https://schema.org/identifier", identifiers, 0.9)
+            state.metadata_collector.collect(self.source, "https://schema.org/identifier", identifiers, 0.9)
 
-        # from README
+        return state
+
+
+class GitPlatformIdentifierReadmeExtractor(GitPlatformBaseExtractor):
+    """schema:identifier from README files"""
+
+    extracts = {'https://schema.org/identifier'}
+    source = Source.readme
+
+    def extract(self, context, state):
+        client = self.get_client(context, state)
+
         identifiers = list(client.get_dois_from_readmes())
         if len(identifiers) > 0:
-            state.metadata_collector.collect("README", "https://schema.org/identifier", identifiers, 0.75)
+            state.metadata_collector.collect(self.source, "https://schema.org/identifier", identifiers, 0.75)
+
+        return state
+
+
+class GitPlatformIdentifierBibtexExtractor(GitPlatformBaseExtractor):
+    """schema:identifier from BibTeX entries"""
+
+    extracts = {'https://schema.org/identifier'}
+    source = Source.bibtex
+
+    def extract(self, context, state):
+        client = self.get_client(context, state)
 
         identifiers = []
         for entry in client.get_parsed_bibtex():
@@ -296,14 +411,15 @@ class GitPlatformIdentifierExtractor(GitPlatformBaseExtractor):
             if 'doi' in fields:
                 identifiers.append(fields['doi'])
         if len(identifiers) > 0:
-            state.metadata_collector.collect("BibTeX", "https://schema.org/identifier", identifiers, 0.85)
+            state.metadata_collector.collect(self.source, "https://schema.org/identifier", identifiers, 0.85)
 
         return state
 
-class GitPlatformCitationExtractor(GitPlatformBaseExtractor):
-    """schema:citation"""
+class GitPlatformCitationCffExtractor(GitPlatformBaseExtractor):
+    """schema:citation from CFF files"""
 
     extracts = {'https://schema.org/citation', "https://schema.org/alternateName", "https://codemeta.github.io/terms/referencePublication"}
+    source = Source.cff_file
 
     def _build_citation_entry(self, ref: dict) -> dict:
         """Build a citation entry (@type Article/Software/etc) from a CFF reference-like dict."""
@@ -349,7 +465,6 @@ class GitPlatformCitationExtractor(GitPlatformBaseExtractor):
 
     def extract(self, context, state):
         client = self.get_client(context, state)
-        # from cff
         citations = client.get_parsed_citations()
         for cff in citations:
             preferred_citation = cff.get("preferred-citation")
@@ -362,7 +477,7 @@ class GitPlatformCitationExtractor(GitPlatformBaseExtractor):
                 title = preferred_citation.get("title")
                 if title:
                     citation_entry["title"] = str(title)
-                    state.metadata_collector.collect("CFF File", "https://schema.org/alternateName", str(title), 0.90)
+                    state.metadata_collector.collect(self.source, "https://schema.org/alternateName", str(title), 0.90)
                 authors_field = preferred_citation.get("authors") or []
                 author_list: list[dict] = []
                 for author in authors_field:
@@ -382,14 +497,14 @@ class GitPlatformCitationExtractor(GitPlatformBaseExtractor):
                     author_list.append(person)
                 if author_list:
                     citation_entry["author"] = author_list
-                state.metadata_collector.collect("CFF File", "https://codemeta.github.io/terms/referencePublication", citation_entry, 0.90)
+                state.metadata_collector.collect(self.source, "https://codemeta.github.io/terms/referencePublication", citation_entry, 0.90)
             else:
                 # If no preferred-citation, we can still try to extract a DOI from the CFF file
                 doi_value = cff.get("doi")
                 if doi_value:
                     doi_url = f"https://doi.org/{str(doi_value)}"
                     citation_entry = {"@type": "Software", "@id": doi_url}
-                    state.metadata_collector.collect("CFF File", "https://schema.org/citation", citation_entry, 0.90)
+                    state.metadata_collector.collect(self.source, "https://schema.org/citation", citation_entry, 0.90)
 
             # Extract 'references' field from CFF (list of related works/citations)
             references_field = cff.get("references") or []
@@ -397,13 +512,23 @@ class GitPlatformCitationExtractor(GitPlatformBaseExtractor):
                 if not isinstance(ref, dict):
                     continue
                 ref_citation_entry = self._build_citation_entry(ref)
-                state.metadata_collector.collect("CFF File", "https://schema.org/citation", ref_citation_entry, 0.90)
+                state.metadata_collector.collect(self.source, "https://schema.org/citation", ref_citation_entry, 0.90)
 
-        # from bibtex
+        return state
+
+
+class GitPlatformCitationBibtexExtractor(GitPlatformBaseExtractor):
+    """schema:citation from BibTeX entries"""
+
+    extracts = {'https://schema.org/citation'}
+    source = Source.bibtex
+
+    def extract(self, context, state):
+        client = self.get_client(context, state)
         for entry in client.get_parsed_bibtex():
             fields = entry.get("fields", {})
             if len(fields.keys()) > 0:
-                state.metadata_collector.collect("BibTeX", "https://schema.org/citation", fields, 0.85)
+                state.metadata_collector.collect(self.source, "https://schema.org/citation", fields, 0.85)
 
         return state
 
@@ -411,6 +536,7 @@ class GitPlatformKeywordsExtractor(GitPlatformBaseExtractor):
     """schema:keywords"""
 
     extracts = {'https://schema.org/keywords'}
+    source = Source.platform_api
 
     def extract(self, context, state):
         result = self.get_client(context, state).get_repository()
@@ -435,6 +561,7 @@ class GitPlatformReadmeExtractor(GitPlatformBaseExtractor):
     """codemeta:readme"""
 
     extracts = {'https://codemeta.github.io/terms/readme'}
+    source = Source.platform_api
 
     def extract(self, context, state):
         client = self.get_client(context, state)
@@ -452,6 +579,7 @@ class GitPlatformVersionControlSystemExtractor(GitPlatformBaseExtractor):
     """maSMP:versionControlSystem - hardcoded, since Platform is a Git-only forge"""
 
     extracts = {'https://discovery.biothings.io/ns/maSMP/versionControlSystem'}
+    source = Source.pattern
 
     def extract(self, context, state):
         state.metadata_collector.collect("Constant", "https://discovery.biothings.io/ns/maSMP/versionControlSystem", {
@@ -461,10 +589,11 @@ class GitPlatformVersionControlSystemExtractor(GitPlatformBaseExtractor):
         }, 1.0)
         return state
 
-class GitPlatformArchivedAtExtractor(GitPlatformBaseExtractor):
-    """schema:archivedAt"""
+class GitPlatformArchivedAtReadmeExtractor(GitPlatformBaseExtractor):
+    """schema:archivedAt from README Zenodo badges"""
 
     extracts = {'https://schema.org/archivedAt'}
+    source = Source.readme
 
     def extract(self, context, state):
         client = self.get_client(context, state)
@@ -475,27 +604,56 @@ class GitPlatformArchivedAtExtractor(GitPlatformBaseExtractor):
             for url in candidates:
                 zenodoUrls.add(url)
         if zenodoUrls:
-            state.metadata_collector.collect("README", "https://schema.org/archivedAt", list(zenodoUrls), 0.6)
-        waybackUrl = WaybackClient.get_or_create(context, state).get_archive_url()
-        if waybackUrl:
-            state.metadata_collector.collect("Wayback API", "https://schema.org/archivedAt", [waybackUrl], 0.95)
-        softwareHeritageUrl = SoftwareHeritageClient.get_or_create(context, state).get_archive_url()
-        if softwareHeritageUrl:
-            state.metadata_collector.collect("SoftwareHeritage API", "https://schema.org/archivedAt", [softwareHeritageUrl], 0.95)
+            state.metadata_collector.collect(self.source, "https://schema.org/archivedAt", list(zenodoUrls), 0.6)
         return state
 
 
-class GitPlatformContributorsExtractor(GitPlatformBaseExtractor):
+class GitPlatformArchivedAtWaybackExtractor(GitPlatformBaseExtractor):
+    """schema:archivedAt from the Wayback Machine"""
 
-    extracts = {'https://schema.org/contributor'}
+    extracts = {'https://schema.org/archivedAt'}
+    source = Source.wayback_machine
 
     def extract(self, context, state):
-        # extract from API
-        contributors = [person.to_jsonld_dict() for person in self.get_client(context, state).get_contributors()]
-        state.metadata_collector.collect("Platform API", "https://schema.org/contributor", contributors, 0.95)
-        client = self.get_client(context, state)
+        waybackUrl = WaybackClient.get_or_create(context, state).get_archive_url()
+        if waybackUrl:
+            state.metadata_collector.collect(self.source, "https://schema.org/archivedAt", [waybackUrl], 0.95)
+        return state
 
-        # from CONTRIBUTORS.md (unstructured, lower confidence)
+
+class GitPlatformArchivedAtSoftwareHeritageExtractor(GitPlatformBaseExtractor):
+    """schema:archivedAt from Software Heritage"""
+
+    extracts = {'https://schema.org/archivedAt'}
+    source = Source.software_heritage
+
+    def extract(self, context, state):
+        softwareHeritageUrl = SoftwareHeritageClient.get_or_create(context, state).get_archive_url()
+        if softwareHeritageUrl:
+            state.metadata_collector.collect(self.source, "https://schema.org/archivedAt", [softwareHeritageUrl], 0.95)
+        return state
+
+
+class GitPlatformContributorsApiExtractor(GitPlatformBaseExtractor):
+    """schema:contributor from the platform API"""
+
+    extracts = {'https://schema.org/contributor'}
+    source = Source.platform_api
+
+    def extract(self, context, state):
+        contributors = [person.to_jsonld_dict() for person in self.get_client(context, state).get_contributors()]
+        state.metadata_collector.collect(self.source, "https://schema.org/contributor", contributors, 0.95)
+
+        return state
+
+
+class GitPlatformContributorsFileExtractor(GitPlatformBaseExtractor):
+    """schema:contributor from CONTRIBUTORS files (unstructured, lower confidence)"""
+
+    extracts = {'https://schema.org/contributor'}
+    source = Source.contributers_file
+
+    def extract(self, context, state):
         client = self.get_client(context, state)
         md_contributors = []
         for file in client.get_contributors_candidate_files():
@@ -509,37 +667,47 @@ class GitPlatformContributorsExtractor(GitPlatformBaseExtractor):
                     person = Person(name=value)
                 md_contributors.append(person.to_jsonld_dict())
         if md_contributors:
-            state.metadata_collector.collect("CONTRIBUTORS File", "https://schema.org/contributor", md_contributors, 0.7)
+            state.metadata_collector.collect(self.source, "https://schema.org/contributor", md_contributors, 0.7)
 
         return state
 
     
-class GitPlatformSoftwareVersionExtractor(GitPlatformBaseExtractor):
-    """schema:softwareVersion"""
+class GitPlatformSoftwareVersionApiExtractor(GitPlatformBaseExtractor):
+    """schema:softwareVersion from platform API tags"""
 
     extracts = {'https://schema.org/softwareVersion', 'https://schema.org/version'}
+    source = Source.platform_api
 
     def extract(self, context, state):
-        # Extract from tags
         result = self.get_client(context, state).get_tags()
         if result and len(result) > 0:
             tag_name = result[0].get("name")
             if tag_name:
-                state.metadata_collector.collect("Platform API", "https://schema.org/softwareVersion", tag_name, 0.85)
-                state.metadata_collector.collect("Platform API", "https://schema.org/version", tag_name, 0.85)
+                state.metadata_collector.collect(self.source, "https://schema.org/softwareVersion", tag_name, 0.85)
+                state.metadata_collector.collect(self.source, "https://schema.org/version", tag_name, 0.85)
+        return state
+
+
+class GitPlatformSoftwareVersionCffExtractor(GitPlatformBaseExtractor):
+    """schema:softwareVersion from CFF files"""
+
+    extracts = {'https://schema.org/softwareVersion', 'https://schema.org/version'}
+    source = Source.cff_file
+
+    def extract(self, context, state):
         client = self.get_client(context, state)
-        # Extract from Cff
         citations = client.get_parsed_citations()
         for citation in citations:
             if 'version' in citation:
-                state.metadata_collector.collect("CFF File", "https://schema.org/softwareVersion", citation['version'], 0.90)
-                state.metadata_collector.collect("CFF File", "https://schema.org/version", citation['version'], 0.90)
+                state.metadata_collector.collect(self.source, "https://schema.org/softwareVersion", citation['version'], 0.90)
+                state.metadata_collector.collect(self.source, "https://schema.org/version", citation['version'], 0.90)
         return state
 
 class GitPlatformHasSourceCodeExtractor(GitPlatformBaseExtractor):
     """maSMP:hasSourceCode"""
 
     extracts = {'https://codemeta.github.io/terms/hasSourceCode'}
+    source = Source.pattern
 
     def extract(self, context, state):
         c = self.get_client(context, state)
@@ -552,6 +720,7 @@ class GitPlatformConditionsOfAccessExtractor(GitPlatformBaseExtractor):
     """schema:conditionsOfAccess - SoftwareApplication slot, mirrors license"""
 
     extracts = {'https://schema.org/conditionOfAccess'}
+    source = Source.platform_api
 
     def extract(self, context, state):
         result = self.get_client(context, state).get_repository()
@@ -566,6 +735,7 @@ class GitPlatformIsAccessibleForFreeExtractor(GitPlatformBaseExtractor):
     """maSMP:isAccessibleForFree - SoftwareApplication slot, hardcoded to True"""
 
     extracts = {'https://schema.org/isAccessibleForFree', 'https://schema.org/conditionOfAccess'}
+    source = Source.platform_api
 
     def extract(self, context, state):
         client = self.get_client(context, state)
@@ -579,38 +749,46 @@ class GitPlatformIsAccessibleForFreeExtractor(GitPlatformBaseExtractor):
             state.metadata_collector.collect("Platform API", "https://schema.org/conditionOfAccess", 'Private', 0.95)
         return state
 
-class GitPlatformDateExtractor(GitPlatformBaseExtractor):
-    """extracts creation, modification, and publication dates for a Platform repository,
-    falling back to the latest tag's commit date if no releases exist"""
+class GitPlatformDateApiExtractor(GitPlatformBaseExtractor):
+    """extracts creation, modification, and publication dates from the Platform API"""
 
     extracts = {'https://schema.org/dateCreated', 'https://schema.org/datePublished', 'https://schema.org/dateModified'}
+    source = Source.platform_api
 
     def extract(self, context, state):
-        
         client = self.get_client(context, state)
 
-        # generic
         created = client.get_date_created()
         if created:
-            state.metadata_collector.collect("Platform API", 'https://schema.org/dateCreated', iso_dt_to_str(created), 0.95)
+            state.metadata_collector.collect(self.source, 'https://schema.org/dateCreated', iso_dt_to_str(created), 0.95)
         modified = client.get_date_modified()
         if modified:
-            state.metadata_collector.collect("Platform API", 'https://schema.org/dateModified', iso_dt_to_str(modified), 0.95)
+            state.metadata_collector.collect(self.source, 'https://schema.org/dateModified', iso_dt_to_str(modified), 0.95)
         published = client.get_date_published()
         if published:
-            state.metadata_collector.collect("Platform API", 'https://schema.org/datePublished', iso_dt_to_str(published), 0.95)
+            state.metadata_collector.collect(self.source, 'https://schema.org/datePublished', iso_dt_to_str(published), 0.95)
+        return state
 
-        # from CFF
+
+class GitPlatformDateCffExtractor(GitPlatformBaseExtractor):
+    """extracts the publication date from CFF files (date-released)"""
+
+    extracts = {'https://schema.org/datePublished'}
+    source = Source.cff_file
+
+    def extract(self, context, state):
+        client = self.get_client(context, state)
         citations = client.get_parsed_citations()
         for citation in citations:
             if 'date-released' in citation:
-                state.metadata_collector.collect('CFF File', 'https://schema.org/datePublished', iso_dt_to_str(citation['date-released']), 0.85)
+                state.metadata_collector.collect(self.source, 'https://schema.org/datePublished', iso_dt_to_str(citation['date-released']), 0.85)
         return state
 
 class GitPlatformIssueTrackerExtractor(GitPlatformBaseExtractor):
     """extracts the issue tracker URL for a Platform repository"""
 
     extracts = {'https://schema.org/issueTracker','https://codemeta.github.io/terms/issueTracker'}
+    source = Source.platform_api
 
     def extract(self, context, state):
         client = self.get_client(context, state)
@@ -625,6 +803,7 @@ class GitPlatformChangelogExtractor(GitPlatformBaseExtractor):
     """maSMP:changeLog - derived from the releases page and/or a CHANGELOG file in the repo root"""
 
     extracts = {'https://discovery.biothings.io/ns/maSMP/changeLog'}
+    source = Source.changelog_file
 
     def extract(self, context, state):
         client = self.get_client(context, state)
@@ -640,6 +819,7 @@ class GitPlatformChangelogExtractor(GitPlatformBaseExtractor):
 class GitPlatformSoftwareRequirementExtractor(GitPlatformBaseExtractor):
     
     extracts = {'https://schema.org/softwareRequirements'}
+    source = Source.platform_api
 
     def extract(self, context, state):
         client = self.get_client(context, state)
@@ -658,6 +838,7 @@ class GitPlatformLicenseCopyrightHolderExtractor(GitPlatformBaseExtractor):
     """extracts the copyright holder and year from the license file"""
 
     extracts = {"https://schema.org/copyrightHolder", "https://schema.org/copyrightYear"}
+    source = Source.license_file
 
     def extract(self, context, state):
         
@@ -692,6 +873,7 @@ class GitPlatformStorageReqExtractor(GitPlatformBaseExtractor):
     """extracts the copyright holder and year from the license file"""
 
     extracts = {"https://schema.org/storageRequirements"}
+    source = Source.platform_api
 
     def extract(self, context, state):
         client = self.get_client(context, state)
@@ -713,6 +895,7 @@ class GitPlatformDownloadUrlExtractor(GitPlatformBaseExtractor):
     """extracts the copyright holder and year from the license file"""
 
     extracts = {"https://schema.org/downloadUrl"}
+    source = Source.platform_api
     
     def extract(self, context, state):
         download_url = self.get_client(context, state).get_download_url()
@@ -726,6 +909,7 @@ class GitPlatformDeveloperDocumentationExtractor(GitPlatformBaseExtractor):
     HACKING.md, DEVELOPERS.md, CONTRIBUTING.md, etc."""
 
     extracts = {'https://codemeta.github.io/terms/developerDocumentation'}
+    source = Source.pattern
 
     developer_doc_filenames = {
         'hacking.md',
@@ -763,12 +947,12 @@ class GitPlatformDeveloperDocumentationExtractor(GitPlatformBaseExtractor):
             state.metadata_collector.collect("Pattern", 'https://codemeta.github.io/terms/developerDocumentation', found, 0.85)
         return state
 
-class GitPlatformDocumentationExtractor(GitPlatformBaseExtractor):
-    """schema:documentation - looks for general user-facing documentation, either as
-    dedicated files/directories in the repo (docs/, DOCUMENTATION.md, mkdocs.yml, ...)
-    or as links to external documentation sites referenced in the README."""
+class GitPlatformDocumentationPatternExtractor(GitPlatformBaseExtractor):
+    """schema:documentation - looks for dedicated documentation files/directories
+    in the repo root (docs/, DOCUMENTATION.md, mkdocs.yml, ...)"""
 
     extracts = {'https://schema.org/documentation'}
+    source = Source.pattern
 
     # top-level files that indicate documentation
     doc_filenames = {
@@ -815,6 +999,38 @@ class GitPlatformDocumentationExtractor(GitPlatformBaseExtractor):
         '.jsdoc.json',
     }
 
+    def extract(self, context, state):
+        client = self.get_client(context, state)
+        found = set()
+
+        for entry in client.list_contents():
+            name_lower = entry.name.lower()
+            if entry.is_dir and name_lower in self.doc_dirnames:
+                dir_url = entry.get_html_url(client)
+                if dir_url:
+                    found.add(dir_url)
+            elif not entry.is_dir and (
+                name_lower in self.doc_filenames or name_lower in self.doc_tool_filenames
+            ):
+                doc_file = client.get_file(entry.path)
+                html_url = doc_file.get_html_url(client)
+                if html_url:
+                    found.add(html_url)
+
+        if found:
+            state.metadata_collector.collect(
+                self.source, "https://schema.org/documentation", list(found), 0.85
+            )
+
+        return state
+
+
+class GitPlatformDocumentationReadmeExtractor(GitPlatformBaseExtractor):
+    """schema:documentation - scans the README for links to external documentation sites"""
+
+    extracts = {'https://schema.org/documentation'}
+    source = Source.readme
+
     # known documentation hosting domains, used to scan README links
     doc_url_pattern = re.compile(
         r'https?://[^\s\)"\']*'
@@ -835,29 +1051,7 @@ class GitPlatformDocumentationExtractor(GitPlatformBaseExtractor):
 
     def extract(self, context, state):
         client = self.get_client(context, state)
-        found = set()
 
-        # 1. Look for dedicated documentation files/directories at repo root
-        for entry in client.list_contents():
-            name_lower = entry.name.lower()
-            if entry.is_dir and name_lower in self.doc_dirnames:
-                dir_url = entry.get_html_url(client)
-                if dir_url:
-                    found.add(dir_url)
-            elif not entry.is_dir and (
-                name_lower in self.doc_filenames or name_lower in self.doc_tool_filenames
-            ):
-                doc_file = client.get_file(entry.path)
-                html_url = doc_file.get_html_url(client)
-                if html_url:
-                    found.add(html_url)
-
-        if found:
-            state.metadata_collector.collect(
-                "Pattern", "https://schema.org/documentation", list(found), 0.85
-            )
-
-        # 2. Scan README(s) for links to external documentation sites
         readme_doc_urls = set()
         for readme in client.get_readme_candidate_files():
             content = readme.get_content()
@@ -869,17 +1063,27 @@ class GitPlatformDocumentationExtractor(GitPlatformBaseExtractor):
 
         if readme_doc_urls:
             state.metadata_collector.collect(
-                "README", "https://schema.org/documentation", list(readme_doc_urls), 0.7
+                self.source, "https://schema.org/documentation", list(readme_doc_urls), 0.7
             )
 
-        # 3. Check CFF for an explicit documentation/url-like field, if present
+        return state
+
+
+class GitPlatformDocumentationCffExtractor(GitPlatformBaseExtractor):
+    """schema:documentation - checks CFF files for an explicit documentation field"""
+
+    extracts = {'https://schema.org/documentation'}
+    source = Source.cff_file
+
+    def extract(self, context, state):
+        client = self.get_client(context, state)
         citations = client.get_parsed_citations()
         for cff in citations:
             # non-standard, but sometimes present in the wild
             doc_url = cff.get('documentation') or cff.get('docs-url')
             if doc_url:
                 state.metadata_collector.collect(
-                    "CFF File", "https://schema.org/documentation", doc_url, 0.75
+                    self.source, "https://schema.org/documentation", doc_url, 0.75
                 )
 
         return state

@@ -109,7 +109,7 @@ class CodebergClient(GitPlatformClient):
     def get_contributors(self) -> list[Person]:
         """Fetches the contributor activity data for the repository."""
         url = f'https://codeberg.org/{self.get_repository_owner()}/{self.get_repository_name()}/activity/contributors/data'
-        response = self._caching_get_json(url)
+        response = self._caching_get_json(url, default={})
 
         result: list[Person] = []
         for key, raw_person in response.items():

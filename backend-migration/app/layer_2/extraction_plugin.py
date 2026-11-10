@@ -1,12 +1,19 @@
-from abc import ABC, abstractmethod, abstractproperty
+from abc import ABC, abstractmethod
+from app.config import settings
 from app.layer_2.base_plugin import BasePlugin
 from app.layer_2.contracts import ExtractionStep, ExtractionContext
+from app.layer_3.plugins.shared.sources import Source
 
 class ExtractionPlugin(BasePlugin, ExtractionStep, ABC):
+
+    @property
+    @abstractmethod
+    def source() -> Source:
+        ...
     
     @property
     @abstractmethod
-    def name():
+    def name() -> str:
         ...
 
     @abstractmethod
@@ -14,4 +21,6 @@ class ExtractionPlugin(BasePlugin, ExtractionStep, ABC):
         ...
 
     def applicable(self, context : ExtractionContext):
-        return any([platform in context.platform for platform in self.platforms])
+        platform_match = any([platform in context.platform for platform in self.platforms])
+        not_blacklisted = not self.source in settings.comet_source_blacklist
+        return platform_match and not_blacklisted

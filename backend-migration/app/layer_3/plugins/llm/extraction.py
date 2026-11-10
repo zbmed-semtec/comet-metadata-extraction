@@ -23,6 +23,7 @@ from app.layer_3.plugins.llm.retrieval import (
     split_with_metadata,
 )
 from app.layer_3.plugins.llm.foundation import LlmBaseExtractor
+from app.layer_3.plugins.shared.sources import Source
 
 def _collect_llm_value(state, uri: str, value: Any, result: dict) -> None:
     """Record an LLM README value with source reliability kept separate from model confidence."""
@@ -233,6 +234,7 @@ class LlmReadmePropertyExtractor(LlmBaseExtractor):
     value_type: str = "text"
     extracts: set[str] = set()
     priority_level = 10
+    source = Source.readme
 
     def extract(self, context, state):
         """Collect one LLM-inferred README property into the extraction state."""

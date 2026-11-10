@@ -4,6 +4,7 @@ Extracts schema.org/codemeta properties from a repository's codemeta.json file, 
 
 import json
 import datetime
+from app.layer_3.plugins.shared.sources import Source
 from app.layer_3.plugins.shared.utils import iso_dt_to_str
 from app.layer_3.plugins.shared.git_platform_base_extractor import GitPlatformBaseExtractor
 
@@ -40,7 +41,7 @@ class GitPlatformCodemetaExtractor(GitPlatformBaseExtractor):
         'https://schema.org/contributor',
     }
 
-    SOURCE = "codemeta.json"
+    source = Source.codemeta_json
     CONF = 0.99  # codemeta.json is author-curated, structured, high-trust metadata
 
     def _get_codemeta(self, client):

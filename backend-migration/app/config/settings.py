@@ -4,8 +4,8 @@ Configuration settings
 from pathlib import Path
 
 from pydantic import AliasChoices, Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import Optional
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from typing import Annotated, Optional
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_SCHEMAS_PATH = str(BASE_DIR / "schemas")
@@ -22,6 +22,20 @@ class Settings(BaseSettings):
 
     # Scehma settings
     comet_schemas_path: str = DEFAULT_SCHEMAS_PATH
+
+    # Source settings
+    # Comma separated list of sources to exclude, e.g. COMET_SOURCE_BLACKLIST="github,gitlab"
+    comet_source_blacklist: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    @field_validator("comet_source_blacklist", mode="before")
+    @classmethod
+    def parse_source_blacklist(cls, value: object) -> list[str]:
+        """Accept a comma separated string (or a list) and return a cleaned list of sources."""
+        if value is None:
+            return []
+        if isinstance(value, str):
+            value = value.split(",")
+        return [str(item).strip() for item in value if str(item).strip()]
     
     # API settings
     api_title: str = "Metadata Extractor API"
