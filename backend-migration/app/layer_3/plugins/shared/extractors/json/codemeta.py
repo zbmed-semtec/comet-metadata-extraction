@@ -13,6 +13,7 @@ class GitPlatformCodemetaExtractor(GitPlatformBaseExtractor):
     """Extracts schema.org/codemeta properties from a codemeta.json file
     found in the repository root, if present."""
 
+    name = "git_platform.codemeta_extractor"
     extracts = {
         'https://schema.org/name',
         'https://schema.org/description',
@@ -91,21 +92,21 @@ class GitPlatformCodemetaExtractor(GitPlatformBaseExtractor):
 
         # schema:name
         if codemeta.get("name"):
-            collector.collect(self.SOURCE, "https://schema.org/name", codemeta["name"], self.CONF)
+            collector.collect(self.source, "https://schema.org/name", codemeta["name"], self.CONF)
 
         # schema:description
         if codemeta.get("description"):
-            collector.collect(self.SOURCE, "https://schema.org/description", codemeta["description"], self.CONF)
+            collector.collect(self.source, "https://schema.org/description", codemeta["description"], self.CONF)
 
         # schema:url
         if codemeta.get("url"):
-            collector.collect(self.SOURCE, "https://schema.org/url", codemeta["url"], self.CONF)
+            collector.collect(self.source, "https://schema.org/url", codemeta["url"], self.CONF)
 
         # schema:codeRepository
         code_repo = codemeta.get("codeRepository")
         if code_repo:
-            collector.collect(self.SOURCE, "https://schema.org/codeRepository", code_repo, self.CONF)
-            collector.collect(self.SOURCE, "https://codemeta.github.io/terms/codeRepository", code_repo, self.CONF)
+            collector.collect(self.source, "https://schema.org/codeRepository", code_repo, self.CONF)
+            collector.collect(self.source, "https://codemeta.github.io/terms/codeRepository", code_repo, self.CONF)
 
         # schema:programmingLanguage
         prog_lang = codemeta.get("programmingLanguage")
@@ -118,11 +119,11 @@ class GitPlatformCodemetaExtractor(GitPlatformBaseExtractor):
                     elif isinstance(lang, str):
                         languages.append(lang)
                 if languages:
-                    collector.collect(self.SOURCE, "https://schema.org/programmingLanguage", languages, self.CONF)
+                    collector.collect(self.source, "https://schema.org/programmingLanguage", languages, self.CONF)
             elif isinstance(prog_lang, dict) and prog_lang.get("name"):
-                collector.collect(self.SOURCE, "https://schema.org/programmingLanguage", [prog_lang["name"]], self.CONF)
+                collector.collect(self.source, "https://schema.org/programmingLanguage", [prog_lang["name"]], self.CONF)
             elif isinstance(prog_lang, str):
-                collector.collect(self.SOURCE, "https://schema.org/programmingLanguage", [prog_lang], self.CONF)
+                collector.collect(self.source, "https://schema.org/programmingLanguage", [prog_lang], self.CONF)
 
         # schema:author
         author_field = codemeta.get("author")
@@ -134,7 +135,7 @@ class GitPlatformCodemetaExtractor(GitPlatformBaseExtractor):
                 if person:
                     authors.append(person)
             if authors:
-                collector.collect(self.SOURCE, "https://schema.org/author", authors, self.CONF)
+                collector.collect(self.source, "https://schema.org/author", authors, self.CONF)
 
         # schema:contributor
         contributor_field = codemeta.get("contributor")
@@ -146,7 +147,7 @@ class GitPlatformCodemetaExtractor(GitPlatformBaseExtractor):
                 if person:
                     contributors.append(person)
             if contributors:
-                collector.collect(self.SOURCE, "https://schema.org/contributor", contributors, self.CONF)
+                collector.collect(self.source, "https://schema.org/contributor", contributors, self.CONF)
 
         # schema:license
         license_field = codemeta.get("license")
@@ -167,7 +168,7 @@ class GitPlatformCodemetaExtractor(GitPlatformBaseExtractor):
                             '@context': 'https://schema.org',
                             'name': license_entry,
                         }
-                    collector.collect(self.SOURCE, "https://schema.org/license", license_object, self.CONF)
+                    collector.collect(self.source, "https://schema.org/license", license_object, self.CONF)
                 elif isinstance(license_entry, dict):
                     license_object = {
                         '@type': 'CreativeWork',
@@ -177,7 +178,7 @@ class GitPlatformCodemetaExtractor(GitPlatformBaseExtractor):
                         license_object["name"] = license_entry["name"]
                     if license_entry.get("url") or license_entry.get("id"):
                         license_object["url"] = license_entry.get("url") or license_entry.get("id")
-                    collector.collect(self.SOURCE, "https://schema.org/license", license_object, self.CONF)
+                    collector.collect(self.source, "https://schema.org/license", license_object, self.CONF)
 
         # schema:identifier
         identifier_field = codemeta.get("identifier")
@@ -190,61 +191,61 @@ class GitPlatformCodemetaExtractor(GitPlatformBaseExtractor):
                 elif isinstance(ident, dict) and ident.get("value"):
                     resolved_identifiers.append(ident["value"])
             if resolved_identifiers:
-                collector.collect(self.SOURCE, "https://schema.org/identifier", resolved_identifiers, self.CONF)
+                collector.collect(self.source, "https://schema.org/identifier", resolved_identifiers, self.CONF)
 
         # schema:citation (referencePublication typically maps here in codemeta)
         citation_field = codemeta.get("citation") or codemeta.get("referencePublication")
         if citation_field:
             citations = citation_field if isinstance(citation_field, list) else [citation_field]
             for citation in citations:
-                collector.collect(self.SOURCE, "https://schema.org/citation", citation, self.CONF)
+                collector.collect(self.source, "https://schema.org/citation", citation, self.CONF)
 
         # schema:keywords
         keywords_field = codemeta.get("keywords")
         if keywords_field:
             keywords = keywords_field if isinstance(keywords_field, list) else [keywords_field]
-            collector.collect(self.SOURCE, "https://schema.org/keywords", keywords, self.CONF)
+            collector.collect(self.source, "https://schema.org/keywords", keywords, self.CONF)
 
         # codemeta:readme
         readme_field = codemeta.get("readme")
         if readme_field:
             readmes = readme_field if isinstance(readme_field, list) else [readme_field]
-            collector.collect(self.SOURCE, "https://codemeta.github.io/terms/readme", readmes, self.CONF)
+            collector.collect(self.source, "https://codemeta.github.io/terms/readme", readmes, self.CONF)
 
         # schema:softwareVersion / schema:version
         version_field = codemeta.get("version")
         if version_field:
-            collector.collect(self.SOURCE, "https://schema.org/softwareVersion", version_field, self.CONF)
-            collector.collect(self.SOURCE, "https://schema.org/version", version_field, self.CONF)
+            collector.collect(self.source, "https://schema.org/softwareVersion", version_field, self.CONF)
+            collector.collect(self.source, "https://schema.org/version", version_field, self.CONF)
 
         # codemeta:hasSourceCode
         has_source_code = codemeta.get("hasSourceCode") or codemeta.get("codeRepository")
         if has_source_code:
-            collector.collect(self.SOURCE, "https://codemeta.github.io/terms/hasSourceCode", has_source_code, self.CONF)
+            collector.collect(self.source, "https://codemeta.github.io/terms/hasSourceCode", has_source_code, self.CONF)
 
         # schema:issueTracker
         issue_tracker = codemeta.get("issueTracker")
         if issue_tracker:
-            collector.collect(self.SOURCE, "https://schema.org/issueTracker", issue_tracker, self.CONF)
-            collector.collect(self.SOURCE, "https://codemeta.github.io/terms/issueTracker", issue_tracker, self.CONF)
+            collector.collect(self.source, "https://schema.org/issueTracker", issue_tracker, self.CONF)
+            collector.collect(self.source, "https://codemeta.github.io/terms/issueTracker", issue_tracker, self.CONF)
 
         # dates
         date_created = codemeta.get("dateCreated")
         if date_created:
-            collector.collect(self.SOURCE, "https://schema.org/dateCreated", iso_dt_to_str(date_created), self.CONF)
+            collector.collect(self.source, "https://schema.org/dateCreated", iso_dt_to_str(date_created), self.CONF)
 
         date_modified = codemeta.get("dateModified")
         if date_modified:
-            collector.collect(self.SOURCE, "https://schema.org/dateModified", iso_dt_to_str(date_modified), self.CONF)
+            collector.collect(self.source, "https://schema.org/dateModified", iso_dt_to_str(date_modified), self.CONF)
 
         date_published = codemeta.get("datePublished")
         if date_published:
-            collector.collect(self.SOURCE, "https://schema.org/datePublished", iso_dt_to_str(date_published), self.CONF)
+            collector.collect(self.source, "https://schema.org/datePublished", iso_dt_to_str(date_published), self.CONF)
 
         # schema:downloadUrl
         download_url = codemeta.get("downloadUrl")
         if download_url:
-            collector.collect(self.SOURCE, "https://schema.org/downloadUrl", download_url, self.CONF)
+            collector.collect(self.source, "https://schema.org/downloadUrl", download_url, self.CONF)
 
         # schema:softwareRequirements
         software_requirements = codemeta.get("softwareRequirements")
@@ -257,7 +258,7 @@ class GitPlatformCodemetaExtractor(GitPlatformBaseExtractor):
                 elif isinstance(req, dict) and req.get("name"):
                     resolved_requirements.append(req["name"])
             if resolved_requirements:
-                collector.collect(self.SOURCE, "https://schema.org/softwareRequirements", resolved_requirements, self.CONF)
+                collector.collect(self.source, "https://schema.org/softwareRequirements", resolved_requirements, self.CONF)
 
         # schema:copyrightHolder / schema:copyrightYear
         copyright_holder = codemeta.get("copyrightHolder")
@@ -268,12 +269,12 @@ class GitPlatformCodemetaExtractor(GitPlatformBaseExtractor):
             elif isinstance(copyright_holder, str):
                 holder_name = copyright_holder
             if holder_name:
-                collector.collect(self.SOURCE, "https://schema.org/copyrightHolder", holder_name, self.CONF)
+                collector.collect(self.source, "https://schema.org/copyrightHolder", holder_name, self.CONF)
 
         copyright_year = codemeta.get("copyrightYear")
         if copyright_year:
             try:
-                collector.collect(self.SOURCE, "https://schema.org/copyrightYear", int(copyright_year), self.CONF)
+                collector.collect(self.source, "https://schema.org/copyrightYear", int(copyright_year), self.CONF)
             except (ValueError, TypeError):
                 pass
 

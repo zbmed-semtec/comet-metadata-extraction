@@ -11,7 +11,7 @@ class Source(StrEnum):
     license_file = "License File"
     wayback_machine = "Wayback Machine"
     software_heritage = "Software Heritage"
-    contributers_file = "Contributors File"
+    contributors_file = "Contributors File"
     changelog_file = "Changelog File"
     codemeta_json = "Codemeta JSON"
     connoss_file = "Connoss JSON"

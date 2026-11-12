@@ -10,7 +10,7 @@ app/layer_3/
 |   |-- codeberg/
 |   |-- llm/             # optional README extraction
 |   |-- shared/          # one extractor per property, HTTP clients, types
-|   `-- url_pattern_matcher_plugin.py
+|   `-- url_pattern_matcher.py
 |-- composers/plugin_pipeline_composer.py
 |-- steps/contracts/pipeline.py    # ExtractionPipelineRunner
 |-- builders/jsonld_builder.py

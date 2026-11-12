@@ -1,7 +1,7 @@
 from abc import ABC
 from app.layer_3.plugins.shared.git_platform_base_extractor import GitPlatformBaseExtractor
 from app.layer_3.steps.contracts.step import ExtractionContext, ExtractionState
-from app.layer_3.plugins.github.github_client import GitHubClient
+from app.layer_3.plugins.github.client import GitHubClient
 
 class GitHubBaseExtractor(GitPlatformBaseExtractor, ABC):
     """Base extractor class for GitHub-hosted repositories.

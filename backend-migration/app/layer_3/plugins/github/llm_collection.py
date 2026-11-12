@@ -1,4 +1,4 @@
-from app.layer_3.plugins.github.github_base_extractor import GitHubBaseExtractor
+from app.layer_3.plugins.github.base_extractor import GitHubBaseExtractor
 from app.layer_3.plugins.llm.extraction import (
     LlmAlternateNameExtractor,
     LlmApplicationCategoryExtractor,

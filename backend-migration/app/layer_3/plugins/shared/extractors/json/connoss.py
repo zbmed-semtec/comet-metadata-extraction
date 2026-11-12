@@ -8,6 +8,7 @@ class GitPlatformConnossExtractor(GitPlatformBaseExtractor):
     """Extracts all properties from a connoss.json file
     found in the repository root, if present."""
 
+    name = "git_platform.connoss_extractor"
     extracts = {
         'https://schema.org/name',
         'https://schema.org/description',

@@ -34,7 +34,7 @@ class PluginPipelineComposer(PipelineComposer):
             except UnknownPropertyError:
                 if single_property:
                     raise
-                logger.exception("failed to select plugins for property '%s'", key)
+                logger.warning("failed to select plugins for property '%s'", key)
                 continue
             except Exception:
                 if single_property:

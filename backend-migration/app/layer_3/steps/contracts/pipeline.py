@@ -11,7 +11,11 @@ class ExtractionPipelineRunner:
         errors  = dict()
         for step in pipeline.steps:
             try:
-                current = step.extract(context, current)
+                return_state = step.extract(context, current)
+                if return_state is None:
+                    raise ValueError(f"step '{step.name}' returned None instead of ExtractionState")
+                else:
+                    current = return_state
             except Exception as exp:
                 logger.exception("step '%s' failed during extraction", step.name)
                 errors[step.name] = str(exp)

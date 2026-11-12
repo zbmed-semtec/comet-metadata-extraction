@@ -1,11 +1,11 @@
 import base64
 import pytest
 from unittest.mock import Mock
-from app.layer_3.plugins.url_pattern_matcher_plugin import URLPatternMatcher
+from app.layer_3.plugins.url_pattern_matcher import URLPatternMatcher
 from app.layer_3.plugins.shared.bibtex import parse_bibtex
 from app.layer_3.plugins.shared.utils import iso_dt_to_str
 from app.layer_3.plugins.shared.git_platform_client import FileNotFoundOnPlatformError
-from app.layer_3.plugins.github.github_client import GitHubClient, GitHubRepositoryFile
+from app.layer_3.plugins.github.client import GitHubClient, GitHubRepositoryFile
 from app.layer_3.plugins.gitlab.gitlab_client import GitLabClient, GitLabRepositoryItem
 from app.layer_3.plugins.codeberg.codeberg_client import CodebergClient, CodebergRepositoryFile
 

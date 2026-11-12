@@ -17,7 +17,7 @@ import yaml
 
 from app.layer_3.plugins.shared.foundation.caching_http_client import CachingHttpClient
 from app.layer_3.steps.contracts import ExtractionContext, ExtractionState
-from app.layer_3.plugins.url_pattern_matcher_plugin import URLPatternMatcher
+from app.layer_3.plugins.url_pattern_matcher import URLPatternMatcher
 from app.layer_3.plugins.shared.bibtex import parse_bibtex
 from app.layer_3.plugins.shared.types.person import Person
 
