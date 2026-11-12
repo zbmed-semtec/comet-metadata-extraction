@@ -1,7 +1,7 @@
 from abc import ABC
 from app.layer_3.plugins.shared.git_platform_base_extractor import GitPlatformBaseExtractor
 from app.layer_3.steps.contracts.step import ExtractionContext, ExtractionState
-from app.layer_3.plugins.bitbucket.bitbucket_client import BitbucketClient
+from app.layer_3.plugins.bitbucket.client import BitbucketClient
 
 class BitbucketBaseExtractor(GitPlatformBaseExtractor, ABC):
     """Base extractor class for Bitbucket-hosted repositories.

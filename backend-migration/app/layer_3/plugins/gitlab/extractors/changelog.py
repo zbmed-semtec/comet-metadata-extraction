@@ -1,4 +1,4 @@
-from app.layer_3.plugins.gitlab.gitlab_base_extractor import GitLabBaseExtractor
+from app.layer_3.plugins.gitlab.base_extractor import GitLabBaseExtractor
 from app.layer_3.plugins.shared.sources import Source
 
 class GitLabChangelogExtractor(GitLabBaseExtractor):

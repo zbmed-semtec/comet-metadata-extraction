@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import List, Optional
 import spdx_matcher
 
 

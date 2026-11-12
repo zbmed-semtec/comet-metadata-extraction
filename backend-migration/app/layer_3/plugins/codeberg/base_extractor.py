@@ -1,7 +1,7 @@
 from abc import ABC
 from app.layer_3.plugins.shared.git_platform_base_extractor import GitPlatformBaseExtractor
 from app.layer_3.steps.contracts.step import ExtractionContext, ExtractionState
-from app.layer_3.plugins.codeberg.codeberg_client import CodebergClient
+from app.layer_3.plugins.codeberg.client import CodebergClient
 
 class CodebergBaseExtractor(GitPlatformBaseExtractor, ABC):
 

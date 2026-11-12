@@ -1,6 +1,6 @@
 from app.layer_3.plugins.shared.git_platform_base_extractor import GitPlatformBaseExtractor
 from app.layer_3.steps.contracts.step import ExtractionContext, ExtractionState
-from app.layer_3.plugins.gitlab.gitlab_client import GitLabClient
+from app.layer_3.plugins.gitlab.client import GitLabClient
 
 class GitLabBaseExtractor(GitPlatformBaseExtractor):
     """Base extractor class for GitLab-hosted repositories.

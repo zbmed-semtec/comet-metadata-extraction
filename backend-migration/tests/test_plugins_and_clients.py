@@ -6,8 +6,8 @@ from app.layer_3.plugins.shared.bibtex import parse_bibtex
 from app.layer_3.plugins.shared.utils import iso_dt_to_str
 from app.layer_3.plugins.shared.git_platform_client import FileNotFoundOnPlatformError
 from app.layer_3.plugins.github.client import GitHubClient, GitHubRepositoryFile
-from app.layer_3.plugins.gitlab.gitlab_client import GitLabClient, GitLabRepositoryItem
-from app.layer_3.plugins.codeberg.codeberg_client import CodebergClient, CodebergRepositoryFile
+from app.layer_3.plugins.gitlab.client import GitLabClient, GitLabRepositoryItem
+from app.layer_3.plugins.codeberg.client import CodebergClient, CodebergRepositoryFile
 
 def test_url_pattern_matcher_platform_repo_and_zenodo_badges(repo_urls):
     assert URLPatternMatcher.detect_platform(repo_urls["github"]) == "github"

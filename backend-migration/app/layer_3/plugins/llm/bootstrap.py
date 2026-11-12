@@ -20,7 +20,7 @@ def bootstrap_ollama_if_configured(*, log_prefix: str, strict: bool) -> bool:
     global _bootstrapped
 
     if _bootstrapped:
-        logger.info("[%s] Ollama bootstrap already completed.", log_prefix)
+        logger.debug("[%s] Ollama bootstrap already completed.", log_prefix)
         return True
 
     if not settings.llm_enabled:

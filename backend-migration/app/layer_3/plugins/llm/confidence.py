@@ -102,7 +102,6 @@ def _best_support(item: str, candidates: list[str]) -> str | None:
         return None
     return min(matches, key=lambda text: (_is_url_mention(text), len(_tokens(text)), len(text)))
 
-
 # Labels, aliases, names, and URLs are copied from the README, so a quote that
 # does not state them can be replaced. Description and intended use are paraphrases.
 _LITERAL_QUOTE_PROPERTIES = {

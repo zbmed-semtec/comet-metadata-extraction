@@ -11,7 +11,6 @@ endpoints, etc.) are implemented by subclasses behind `list_directory` and
 """
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 
 import yaml
 

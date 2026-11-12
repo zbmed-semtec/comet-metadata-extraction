@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import Mock
+from app.layer_2.contracts.pipeline import ExtractionPipeline
 from app.layer_2.use_cases.extract_metadata import ExtractMetadataUseCase, ExtractMetadataResult
-from app.layer_2.contracts import ExtractionContext, ExtractionState, ExtractionPipeline, ExtractionStep
 from app.layer_1.metadata_collector.metadata_collector import MetadataCollector
 from app.layer_1.schemas.base_schema import BaseSchema
 
@@ -50,6 +50,7 @@ def test_compose_only_runs_for_applicable_platform_and_priority_order():
     from app.layer_2.contracts import ExtractionContext
     mgr = ExtractionPluginManager()
     class P(ExtractionPlugin):
+        source = 'test-source'
         name="p"; extracts={"u://name"}; platforms={"github.com"}; priority_level=10
         def extract(self, c, s): return s
     mgr._register(P); mgr._on_plugin_registration(P)

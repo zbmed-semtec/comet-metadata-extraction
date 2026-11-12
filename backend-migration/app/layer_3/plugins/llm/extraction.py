@@ -284,6 +284,7 @@ class LlmReadmePropertyExtractor(LlmBaseExtractor):
 class LlmDescriptionExtractor(LlmReadmePropertyExtractor):
     """Extract a repository's ``schema:description`` from README content using an LLM."""
 
+    name = "llm.description_extractor"
     prompt_property = "description"
     value_type = "text"
     extracts = {"https://schema.org/description"}
@@ -292,6 +293,7 @@ class LlmDescriptionExtractor(LlmReadmePropertyExtractor):
 class LlmBuildInstructionsExtractor(LlmReadmePropertyExtractor):
     """Extract build-instruction URLs from README content using an LLM."""
 
+    name = "llm.build_instructions_extractor"
     prompt_property = "buildInstructions"
     value_type = "url"
     extracts = {
@@ -304,6 +306,7 @@ class LlmBuildInstructionsExtractor(LlmReadmePropertyExtractor):
 class LlmInstallationExtractor(LlmReadmePropertyExtractor):
     """Extract installation-instruction URLs from README content using an LLM."""
 
+    name = "llm.installation_extractor"
     prompt_property = "installation"
     value_type = "url"
     extracts = {"https://discovery.biothings.io/ns/maSMP/installInstructions"}
@@ -312,6 +315,7 @@ class LlmInstallationExtractor(LlmReadmePropertyExtractor):
 class LlmAlternateNameExtractor(LlmReadmePropertyExtractor):
     """Extract a repository's ``schema:alternateName`` from README content using an LLM."""
 
+    name = "llm.alternate_name_extractor"
     prompt_property = "alternateNames"
     value_type = "string_list"
     extracts = {"https://schema.org/alternateName"}
@@ -320,6 +324,7 @@ class LlmAlternateNameExtractor(LlmReadmePropertyExtractor):
 class LlmApplicationCategoryExtractor(LlmReadmePropertyExtractor):
     """Extract a repository's ``schema:applicationCategory`` from README content using an LLM."""
 
+    name = "llm.application_category_extractor"
     prompt_property = "applicationCategory"
     value_type = "string_list"
     extracts = {"https://schema.org/applicationCategory"}
@@ -328,6 +333,7 @@ class LlmApplicationCategoryExtractor(LlmReadmePropertyExtractor):
 class LlmIntendedUseExtractor(LlmReadmePropertyExtractor):
     """Extract the software's intended use from README content using an LLM."""
 
+    name = "llm.intended_use_extractor"
     prompt_property = "intendedUse"
     value_type = "text"
     extracts = {
@@ -339,6 +345,7 @@ class LlmIntendedUseExtractor(LlmReadmePropertyExtractor):
 class LlmContactExtractor(LlmReadmePropertyExtractor):
     """Extract a repository's ``schema:contactPoint`` from README content using an LLM."""
 
+    name = "llm.contact_extractor"
     prompt_property = "contact"
     value_type = "contact"
     extracts = {"https://schema.org/contactPoint"}
