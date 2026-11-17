@@ -4,7 +4,7 @@ Optional LLM-assisted README extraction on top of the deterministic metadata pip
 
 ## Enable
 
-In `backend-migration/.env`:
+In `backend/.env`:
 
 ```env
 COMET_LLM_ENABLED=true
@@ -46,7 +46,7 @@ One extractor per property (wired for GitHub / GitLab / Codeberg):
 
 ## Debug script
 
-From `backend-migration/`:
+From `backend/`:
 
 ```bash
 python -m app.layer_3.plugins.llm.scripts.llm_property_debug \

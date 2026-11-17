@@ -19,7 +19,7 @@ Supported hosts: GitHub, GitLab, Codeberg. Supported schemas: `ConnOSS` (class `
 ## Prerequisites
 
 - Python 3.10+
-- A terminal in `backend-migration/`
+- A terminal in `backend/`
 
 ## Run the server
 
