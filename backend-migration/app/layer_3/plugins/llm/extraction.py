@@ -234,7 +234,7 @@ class LlmReadmePropertyExtractor(LlmBaseExtractor):
     value_type: str = "text"
     extracts: set[str] = set()
     priority_level = 10
-    source = Source.readme
+    source = Source.llm_readme
 
     def extract(self, context, state):
         """Collect one LLM-inferred README property into the extraction state."""

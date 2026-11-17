@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional, Tuple, List
 
 from app.layer_4.services.metadata_service import run_extraction, initialize
 from app.cli import _collect_property_results
+from app.config import settings
 
 def extract_metadata(
     repo_url: str,
@@ -75,5 +76,5 @@ def extract_property(
     extracted_at_iso = datetime.now(timezone.utc).isoformat()
     return extracted_at_iso, summary["matches"]
 
-__all__ = ["extract_metadata", "extract_property"]
+__all__ = ["extract_metadata", "extract_property", "settings"]
 
