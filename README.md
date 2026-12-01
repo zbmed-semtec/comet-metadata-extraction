@@ -206,6 +206,10 @@ You can set these in a `.env` file at `backend-migration/` (auto-loaded) or expo
 
 ---
 
+# Code of Conduct
+
+Participation in this project is covered by the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 # License
 
 CoMET is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [`LICENSE`](LICENSE) for the full text.
