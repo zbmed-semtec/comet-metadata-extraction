@@ -1,4 +1,14 @@
-from enum import StrEnum
+try:
+    from enum import StrEnum
+except ImportError:  # Python 3.10 and earlier
+    from enum import Enum
+
+    class StrEnum(str, Enum):
+        """Stand-in for enum.StrEnum, which was added in Python 3.11."""
+
+        def __str__(self) -> str:
+            return str(self.value)
+
 
 class Source(StrEnum):
     bibtex = "BibTeX"
